@@ -12,6 +12,7 @@ import type {
 } from '@/global'
 import { I18nProvider } from '@/i18n'
 import { en } from '@/i18n/en'
+import { setSelfUpdatesAllowedForTest } from '@/lib/build-flags'
 import { $confirmRequest, settleConfirm } from '@/store/confirm'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $machineVersions, startMachineVersionWatch, stopMachineVersionWatch } from '@/store/machine-versions'
@@ -115,6 +116,9 @@ function connection(mode: 'local' | 'remote'): HermesConnection {
 
 describe('AboutSettings', (): void => {
   beforeEach((): void => {
+    // The upstream update surfaces only exist when self-updates are allowed; this build turns them
+    // off in lib/build-flags.ts, so the suite opts back in and one test below covers the real state.
+    setSelfUpdatesAllowedForTest(true)
     // The classic page; the redesign's Version rows are covered below.
     $shellChoice.set(false)
     vi.clearAllMocks()
@@ -135,6 +139,7 @@ describe('AboutSettings', (): void => {
   afterEach((): void => {
     cleanup()
     $shellChoice.set(null)
+    setSelfUpdatesAllowedForTest(null)
   })
 
   it('shows shared version details and refreshes each remote gateway independently', (): void => {
@@ -755,5 +760,36 @@ describe('AboutSettings', (): void => {
       expect(screen.getByText('d233b6d7a9c5b7')).toBeTruthy()
       expect(screen.queryByText(about.detailsLabel)).toBeNull()
     })
+  })
+})
+
+describe('AboutSettings in a build that never updates itself', (): void => {
+  beforeEach((): void => {
+    setSelfUpdatesAllowedForTest(null)
+    $shellChoice.set(false)
+    $connection.set(connection('local'))
+    $desktopVersion.set({
+      appVersion: '1.2.3',
+      electronVersion: '40',
+      nodeVersion: '26',
+      platform: 'linux',
+      hermesRoot: '/test/hermes',
+      installId: 'test-install'
+    })
+  })
+
+  afterEach((): void => {
+    cleanup()
+    $shellChoice.set(null)
+  })
+
+  it('offers no update control, only the upstream notice', async (): Promise<void> => {
+    render(<AboutSettings />)
+
+    // No Update button and no channel row: nothing here can replace this bundle.
+    expect(screen.queryByRole('button', { name: /^Update\b/ })).toBeNull()
+    expect(screen.queryByText(en.settings.about.channel.title)).toBeNull()
+    // The official releases still get named.
+    expect(await screen.findByText(/Official Hermes/)).toBeTruthy()
   })
 })

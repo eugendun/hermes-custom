@@ -1,5 +1,5 @@
 import type { ModelOptionsResult, PlanUsage } from '@hermes/shared'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, render, renderHook } from '@testing-library/react'
 import type { WritableAtom } from 'nanostores'
 import { isValidElement, type ReactNode } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'

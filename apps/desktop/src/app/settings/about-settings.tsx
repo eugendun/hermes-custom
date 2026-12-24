@@ -6,6 +6,7 @@ import { UpstreamReleaseRow } from '@/components/upstream-release'
 import { hasVersionDetailRows, VersionDetails } from '@/components/version-details'
 import type { DesktopVersionInfo } from '@/global'
 import { useI18n } from '@/i18n'
+import { selfUpdatesAllowed } from '@/lib/build-flags'
 import { RefreshCw } from '@/lib/icons'
 import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { notifyError } from '@/store/notifications'
@@ -104,13 +105,12 @@ function AppUpdatesSettings({ includeUninstall }: AppUpdatesSettingsProps): Reac
     <SettingsContent>
       <VersionHero version={version} />
       <div className="mx-auto mt-4 w-full max-w-2xl">
-        {!cloudOwned.client && (
-          <>
-            <SectionHeading icon={RefreshCw} title={t.settings.about.updates} />
-            <div className="grid gap-3" id={settingElementId(SETTING_IDS.about.updates)}>
+        <SectionHeading icon={RefreshCw} title={t.settings.about.updates} />
+        <div className="grid gap-3" id={settingElementId(SETTING_IDS.about.updates)}>
+          {/* This build never updates itself (lib/build-flags.ts): only the upstream notice is left. */}
+          {!cloudOwned.client && selfUpdatesAllowed() && (
+            <>
               <UpdateStatusCard target="client" version={version} />
-              {/* This build has no feed of its own: the official releases are a notice, not an update. */}
-              <UpstreamReleaseRow />
               <UpdateChannelRow />
               <PrestageUpdatesRow />
               {/* Client and remote backend updates are independent. Only the client has release notes. */}
@@ -121,9 +121,10 @@ function AppUpdatesSettings({ includeUninstall }: AppUpdatesSettingsProps): Reac
                   title={hasClientChannel ? t.settings.about.channel.backendTitle : undefined}
                 />
               )}
-            </div>
-          </>
-        )}
+            </>
+          )}
+          <UpstreamReleaseRow />
+        </div>
         {version && <VersionDetails target={detailsTarget} version={version} />}
         {includeUninstall && <UninstallSection />}
       </div>
@@ -175,7 +176,7 @@ function RedesignAbout({ clientOwned, includeUninstall, remote, showBackend, ver
             <UpstreamReleaseRow />
           </SettingsCard>
         </SettingsGroup>
-        {(hasClientChannel || hasBackendChannel || hasPrestage) && (
+        {selfUpdatesAllowed() && (hasClientChannel || hasBackendChannel || hasPrestage) && (
           <SettingsGroup title={t.settings.about.updates}>
             <SettingsCard>
               {!clientOwned && <UpdateChannelRow />}

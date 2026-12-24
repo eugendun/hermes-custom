@@ -63,13 +63,26 @@ if [ "$install" -eq 0 ]; then
   exit 0
 fi
 
-# Replacing a running bundle leaves the old process alive and the new one locked out.
+# Replacing a running bundle leaves the old process alive and the new one locked out. An app that
+# was installed over by the official build runs a binary called "Hermes", so match the bundle path,
+# not the executable name, and wait for it to actually exit.
 if pgrep -f "${app_name}.app/Contents/MacOS" >/dev/null 2>&1; then
   echo "Quitting the running ${app_name}…"
   osascript -e "tell application \"$app_name\" to quit" >/dev/null 2>&1 || true
   sleep 2
   pkill -f "${app_name}.app/Contents/MacOS" >/dev/null 2>&1 || true
-  sleep 1
+
+  waited=0
+  while pgrep -f "${app_name}.app/Contents/MacOS" >/dev/null 2>&1 && [ "$waited" -lt 10 ]; do
+    sleep 1
+    waited=$((waited + 1))
+  done
+
+  if pgrep -f "${app_name}.app/Contents/MacOS" >/dev/null 2>&1; then
+    echo "Force-quitting the remaining ${app_name} process…"
+    pkill -9 -f "${app_name}.app/Contents/MacOS" >/dev/null 2>&1 || true
+    sleep 1
+  fi
 fi
 
 echo "Installing to ${target}…"

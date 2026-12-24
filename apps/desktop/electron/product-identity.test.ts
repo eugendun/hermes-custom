@@ -86,7 +86,7 @@ test('baked runtime identity never evaluates ambient build selectors', async ():
   }
 })
 
-test('Light pins its own lock directory while stable full and Store keep sharing theirs', async (): Promise<void> => {
+test('every variant pins its own lock directory', async (): Promise<void> => {
   const { applyDesktopIdentity } = await import('./product-identity')
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'light-userdata-'))
   let userData: string = path.join(root, 'Hermes')
@@ -103,8 +103,20 @@ test('Light pins its own lock directory while stable full and Store keep sharing
   }
 
   try {
-    for (const variant of [undefined, 'bundled', 'store']) {
-      assert.equal(applyDesktopIdentity(app, await identityForVariant(variant)), null)
+    // Only this fork's default variant pins its own directory (pinUserData): bundled, light and
+    // store keep upstream's behaviour, so a channel build that copies Stable's identity still
+    // shares Stable's userData.
+    const full: ProductIdentity = await identityForVariant(undefined)
+    assert.equal(applyDesktopIdentity(app, full), full.displayName)
+    assert.equal(userData, path.join(root, full.appNamePascal))
+    assert.equal(name, full.displayName)
+    userData = path.join(root, 'Hermes')
+    name = 'Hermes'
+
+    for (const variant of ['bundled', 'store']) {
+      const identity: ProductIdentity = await identityForVariant(variant)
+      assert.equal(identity.pinUserData, false)
+      assert.equal(applyDesktopIdentity(app, identity), null)
       assert.equal(userData, path.join(root, 'Hermes'))
       assert.equal(name, 'Hermes')
     }
@@ -164,10 +176,9 @@ test('nonstable runtime pins userData before the app name can change', async ():
   }
 
   try {
-    // This fork pins every non-store variant (pinUserData), so even the plain bundled identity
-    // claims its own userData instead of inheriting Electron's default.
-    assert.equal(runtime.applyDesktopIdentity(app, stable), stable.displayName)
-    assert.equal(paths.userData, path.join(paths.appData, stable.appNamePascal))
+    // Bundled keeps upstream's behaviour (no pinUserData): it inherits Electron's default userData.
+    assert.equal(runtime.applyDesktopIdentity(app, stable), null)
+    assert.equal(paths.userData, path.join(root, 'Hermes'))
     assert.equal(runtime.applyDesktopIdentity(app, canary), canary.displayName)
     assert.equal(paths.userData, path.join(paths.appData, canary.appNamePascal))
     assert.equal(name, canary.displayName)
@@ -186,7 +197,7 @@ test.each([
     variant: string | undefined,
     display: string,
     cli: string,
-    channel: string,
+    channel: string | null,
     canaryChannel: string
   ): Promise<void> => {
     const stable: ProductIdentity = await identityForVariant(variant)

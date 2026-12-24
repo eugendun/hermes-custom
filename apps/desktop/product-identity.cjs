@@ -75,8 +75,10 @@ const identity = {
   store,
   light,
   displayName,
-  // Run beside the official Hermes: own userData dir, own single-instance lock.
-  pinUserData: !store,
+  // Run beside the official Hermes: own userData dir, own single-instance lock. Only the private
+  // default variant does this — a channel build that copies Stable's identity must keep Stable's
+  // userData, exactly as upstream expects.
+  pinUserData: variant === '',
   appId: `dev.eugen.${name.kebab}${kebabSuffix}`,
   // Store and commit builds do not publish a release feed. This fork publishes none of its own:
   // a private stable build must never auto-update itself into the official Hermes. Canary tags keep

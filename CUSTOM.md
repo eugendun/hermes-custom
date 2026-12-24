@@ -128,6 +128,26 @@ rm -rf "/Applications/Hermes Custom.app"
 rm -rf ~/Library/Application\ Support/HermesCustom
 ```
 
+## Update-Schutz (warum hier kein Update-Knopf mehr ist)
+
+Der Build darf sich nicht selbst aktualisieren. Grund: ein Update aus dem Quellbaum führt
+`hermes update` aus und **ersetzt danach das Bundle, aus dem die App gestartet wurde** — bei einem
+privaten Build also `/Applications/Hermes Custom.app` durch die offizielle App. Der fehlende
+Release-Feed (`channel: null`) half nicht, weil dieser Pfad gar keinen Feed liest.
+
+Deshalb an drei Stellen zu:
+
+| Ort | Wirkung |
+|---|---|
+| `apps/desktop/src/lib/build-flags.ts` | `SELF_UPDATES_DISABLED = true` |
+| `apps/desktop/src/store/updates.ts` | `checkUpdates`, `checkBackendUpdates`, `startActiveUpdate` kehren sofort zurück |
+| `apps/desktop/electron/updater/self-update-guard.ts` | `hermes:updates:apply` verweigert jede appId außer `com.nousresearch.hermes` |
+| `apps/desktop/src/app/settings/about-settings.tsx` | Update-Karten und Kanal-Zeilen werden nicht gerendert |
+
+Sichtbar bleibt nur die Zeile „Official Hermes" (`lib/upstream-release.ts`): sie meldet, dass
+upstream weiter ist, und installiert nichts. Wer den Schutz aufheben will, muss ihn bewusst
+entfernen — und weiß dann, was passiert.
+
 ## Troubleshooting
 
 **„another Hermes Desktop instance holds the single-instance lock"**

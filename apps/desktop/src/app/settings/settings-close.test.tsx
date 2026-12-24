@@ -63,13 +63,14 @@ it('steps from a deep link to the Settings home on Escape, but no further', () =
   expect(close).not.toHaveBeenCalled()
 })
 
-it('shows Back only inside Account & Plan and replaces the detail page with the Settings home', () => {
+it('shows Back only inside a detail page and replaces it with the Settings home', () => {
   $shellChoice.set(true)
   document.documentElement.dataset.hermesDesktopHost = 'browser'
   const close = vi.fn()
   renderSettings(close, '/settings')
 
-  fireEvent.click(screen.getByRole('button', { name: /^Account & Plan/ }))
+  // Account & Plan is not part of this build; Usage is the first account-area row that is.
+  fireEvent.click(screen.getByRole('button', { name: /^Usage/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
   expect(screen.getByTestId('location').textContent).toBe('/settings')
   expect(screen.getByTestId('location').dataset.navigation).toBe('REPLACE')

@@ -3,6 +3,7 @@ import { setTimeout as nodeSetTimeout } from 'node:timers'
 import { configure } from '@testing-library/react'
 import { afterAll, afterEach, vi } from 'vitest'
 
+import { setSelfUpdatesAllowedForTest } from './src/lib/build-flags'
 import { InertResizeObserver } from './src/test/jsdom'
 import {
   captureBaselineDomState,
@@ -15,6 +16,11 @@ import {
 // Geometry assertions still belong in a real browser, not this inert observer. Assigned,
 // not `vi.stubGlobal`, so a test's `vi.unstubAllGlobals()` cannot strip it.
 globalThis.ResizeObserver ??= InertResizeObserver as unknown as typeof ResizeObserver
+
+// This fork ships with self-updates disabled (src/lib/build-flags.ts). The suites that exercise the
+// upstream update surfaces opt back in here; the test that covers the shipped state sets the seam
+// to `null` explicitly.
+setSelfUpdatesAllowedForTest(true)
 
 // Node 26 defines its own `localStorage` accessor on the global object, which
 // returns `undefined` unless the process was started with --localstorage-file

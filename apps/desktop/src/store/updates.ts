@@ -21,6 +21,7 @@ import type {
 } from '@/global'
 import { checkHermesUpdate, getActionStatus, setHermesUpdateChannel, updateHermes } from '@/hermes'
 import { translateNow } from '@/i18n'
+import { selfUpdatesAllowed } from '@/lib/build-flags'
 import { persistString, storedString } from '@/lib/storage'
 import {
   $backendUpdateWait,
@@ -539,6 +540,11 @@ export function startActiveUpdate(target?: UpdateTarget): void {
     return
   }
 
+  // Belt and braces beside the main-process refusal: no UI path may start an update here.
+  if (!selfUpdatesAllowed()) {
+    return
+  }
+
   if (!target && hasMultipleUpdateTargets()) {
     if (!backendUpdateInFlight && backendLegApplies() && backendKnownCurrent()) {
       $updateOverlayTarget.set('client')
@@ -756,7 +762,9 @@ export function checkBackendUpdates({
 export function checkUpdates({ force = false }: UpdateCheckOptions = {}): Promise<DesktopUpdateStatus | null> {
   const bridge = window.hermesDesktop?.updates
 
-  if (!bridge || cloudOwnsUpdates('client')) {
+  // This build never updates itself: the source path would swap the running bundle with the
+  // official one (see lib/build-flags.ts). lib/upstream-release.ts reports upstream instead.
+  if (!bridge || cloudOwnsUpdates('client') || !selfUpdatesAllowed()) {
     return Promise.resolve($updateStatus.get())
   }
   if ($updateChecking.get()) {

@@ -751,6 +751,7 @@ import {
 } from './updater/relaunch'
 import { startUpdateRelaunchWaiter } from './updater/relaunch-waiter'
 import { applyFailed, localUpdateAllRow, runningWorkRefusal } from './updater/running-work'
+import { selfUpdateAllowed } from './updater/self-update-guard'
 import { preflightStateDb } from './updater/state-db-preflight'
 import { filenameFromUrl } from './url-filename'
 import { dialedRoute, dialedSource, registerUserDeviceIpc } from './user-device/ipc'
@@ -15497,9 +15498,18 @@ ipcMain.handle(
     }))
 )
 
-ipcMain.handle('hermes:updates:apply', async (_event, payload) =>
-  applyUpdates(payload).catch(applyFailed)
-)
+ipcMain.handle('hermes:updates:apply', async (_event, payload) => {
+  if (!selfUpdateAllowed(PRODUCT_IDENTITY)) {
+    // A private build must never swap its own bundle (electron/updater/self-update-guard.ts).
+    return {
+      ok: false,
+      error: 'self-updates-disabled',
+      message: 'This build does not update itself. Update Hermes from the CLI and rebuild it instead.'
+    }
+  }
+
+  return applyUpdates(payload).catch(applyFailed)
+})
 
 ipcMain.handle('hermes:updates:channel:set', async (_event, name: unknown): Promise<UpdaterStatusWire> => {
   assertSourceUpdateChannel(INSTALL_STAMP)
