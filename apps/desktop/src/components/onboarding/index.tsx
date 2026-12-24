@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils'
 import { $desktopBoot, type DesktopBootState } from '@/store/boot'
 import { useSetupTargetName } from '@/store/connection-names'
 import { $freeTierStatus, FREE_TIER_MODEL, freeTierSetupFailure } from '@/store/free-tier'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $setupReadyTick } from '@/store/live-sync'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import {
@@ -518,19 +517,6 @@ export function FreeTierReadyPanel({
           />
         )}
         <div className="mt-2 grid justify-items-center gap-1">
-          <Button
-            onClick={() =>
-              void onDismiss(() => {
-                void autostart.apply()
-                openFreeTierSignIn()
-              })
-            }
-            size="xs"
-            type="button"
-            variant="text"
-          >
-            {copy.signInInstead}
-          </Button>
           <Button
             onClick={() => void onDismiss(() => startManualOnboarding(null))}
             size="xs"

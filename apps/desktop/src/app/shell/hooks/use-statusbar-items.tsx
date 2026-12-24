@@ -20,7 +20,6 @@ import { usePromptCacheStatusbarItem } from '@/app/shell/prompt-cache-statusbar'
 import { useSystemResourcesStatusbarItem } from '@/app/shell/system-resources-statusbar'
 import { useWorkspaceStatusbarItem } from '@/app/shell/workspace-statusbar-item'
 import { $paneVisible } from '@/components/pane-shell/tree/store'
-import { Badge } from '@/components/ui/badge'
 import { Codicon } from '@/components/ui/codicon'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import type { DesktopUpdateStatus } from '@/global'
@@ -53,7 +52,6 @@ import { $backendTransitions, backendTransitionLabel, transitionProfileKey } fro
 import { $backendUpdateWait } from '@/store/backend-update-wait'
 import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { $freeTierSignInOpen, $freeTierStatus, FREE_TIER_MODEL } from '@/store/free-tier'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $gateway } from '@/store/gateway'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
@@ -664,31 +662,6 @@ export function useStatusbarItems({
         title: gatewayHealth.title || inferenceStatus?.reason || undefined,
         toggleLabel: copy.backend,
         variant: 'menu'
-      },
-      {
-        // The model id is the quiet part; the sign-in is the action, so it is
-        // solid and set off by a gap instead of touching the label.
-        detail: (
-          <span className="inline-flex items-center gap-2">
-            {trialModel && <span className="font-mono text-[0.625rem] text-muted-foreground/70">{trialModel}</span>}
-            {/* The class merger drops Badge's own leading-none behind the size's
-                font-size class, so the badge grows to the inherited 1.5 leading and
-                overhangs an 11px label. Restating it here keeps it 11.6px tall. */}
-            <Badge className="leading-none" size="xs" variant="solid">
-              {freeTierCopy.signIn}
-            </Badge>
-          </span>
-        ),
-        // Shown while a guest identity exists (the trial, or apps without it): the
-        // identity carrying the connectors, and the persistent way in to the sign-in.
-        hidden: !freeTierSignInOpen,
-        icon: <Codicon name="account" size="0.75rem" />,
-        id: 'free-tier',
-        label: freeTierCopy.providerName,
-        onSelect: () => openFreeTierSignIn(),
-        title: trialModel ? freeTierCopy.statusLabel(trialModel) : freeTierCopy.providerName,
-        toggleLabel: copy.toggleFreeTier,
-        variant: 'action'
       },
       workspaceItem,
       {

@@ -124,7 +124,6 @@ import { terminalPaletteToggle } from '../right-sidebar/terminal/reveal-focus'
 import { $workspaceIsPage, WORKSPACE_PAGE_HEADER_AREA } from '../routes'
 import { Butterbar } from '../shell/butterbar'
 import { CaptureButterbar } from '../shell/capture-butterbar'
-import { TermsButterbar } from '../shell/terms-butterbar'
 
 import { bindBotsPaneToShell } from './bots-pane-shell'
 import { DeveloperRail } from './developer-rail'
@@ -988,7 +987,6 @@ export function ContribController() {
               renders nothing while none are registered. */}
           <Butterbar />
           <CaptureButterbar />
-          <TermsButterbar />
           {statusbarVisible && <WiredPane part="statusbar" />}
         </ContribShellFrame>
       </ContribWiring>

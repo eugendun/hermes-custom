@@ -126,7 +126,6 @@ import {
   WebhooksView
 } from '../page-views'
 import { PetGenerateOverlay } from '../pet-generate/pet-generate-overlay'
-import { PortalFreeTierSignIn } from '../redesign/portal-free-tier-sign-in'
 import { PortalStatusBar } from '../redesign/portal-status-bar'
 import { FileActionDialogs } from '../right-sidebar/file-actions'
 import { RemoteFolderPicker } from '../right-sidebar/files/remote-picker'
@@ -293,7 +292,6 @@ function useStatusbarSurfaces(
             <>
               <NotificationBell />
               <NewVersionNotice />
-              <PortalFreeTierSignIn />
               <PortalStatusBarSource
                 actions={actions}
                 agentsOpen={agentsOpen}

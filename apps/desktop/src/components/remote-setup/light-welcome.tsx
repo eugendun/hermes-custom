@@ -3,7 +3,6 @@ import './light-welcome.css'
 import { useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { TermsNotice } from '@/app/shell/terms-butterbar'
 import { Button } from '@/components/ui/button'
 import { DialogPortalContainerContext } from '@/components/ui/dialog-portal-context'
 import { Tip } from '@/components/ui/tooltip'
@@ -104,11 +103,6 @@ export function LightWelcome() {
           </div>
           <footer className="grid gap-1 text-center text-xs text-muted-foreground [&_a]:underline">
             <p>{t.install.remoteAccessOff}</p>
-            {!choosing && (
-              <p>
-                <TermsNotice />
-              </p>
-            )}
           </footer>
         </div>
       </DialogPortalContainerContext.Provider>

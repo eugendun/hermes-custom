@@ -24,12 +24,8 @@ import {
 import { $firstTimeSplashReopenable, reopenFirstTimeSplash } from '@/store/first-time-splash'
 import { $freeTierRoute } from '@/store/free-tier'
 import {
-  $trayFreeTierNotice,
-  dismissFreeTierNotice,
-  type FreeTierNoticeTone,
-  sanitizePortalNoticeUrl
+  type FreeTierNoticeTone
 } from '@/store/free-tier-notices'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import {
   $mobileAppPlan,
   $mobileAppPlanEpoch,
@@ -555,63 +551,6 @@ function UsageStatsCard({ close, dismiss, unseen }: TrayCardProps) {
   )
 }
 
-/** An optional free-tier notice the backend attached to its status read (Figma 666:1406 §4.1,
- *  4.2d, 4.4): a Cloud Agent card whose recovery action stays loud for as long as the condition is
- *  live. The row is news while the notice is active; its × records the notice as dismissed
- *  everywhere, and a `dismissible: false` notice has no × at all (HADESK-1076, #167739). */
-const $freeTierNoticeItem = computed($trayFreeTierNotice, notice => (notice ? { news: notice.id } : null))
-
-function FreePlanNoticeCard({ close, dismiss, unseen }: TrayCardProps) {
-  const notice = useStore($trayFreeTierNotice)
-  const copy = useDiscoveryCopy()
-  const { t } = useI18n()
-
-  if (!notice) {
-    return null
-  }
-
-  const tone = notice.tone ?? 'neutral'
-  const ctaUrl = sanitizePortalNoticeUrl(notice.ctaUrl)
-  const pinned = notice.dismissible === false
-
-  return (
-    <TrayCard
-      data={{
-        badge: notice.badge ? { label: notice.badge, tone } : undefined,
-        category: 'cloud',
-        cta: {
-          external: Boolean(ctaUrl),
-          label: notice.ctaLabel ?? t.common.continue,
-          run: () => {
-            close()
-
-            if (ctaUrl) {
-              openExternalLink(ctaUrl)
-
-              return
-            }
-
-            openFreeTierSignIn()
-          }
-        },
-        dismiss: pinned
-          ? undefined
-          : {
-              label: copy.tray.dismissNotification,
-              run: () => {
-                dismissFreeTierNotice(notice)
-                dismiss()
-              }
-            },
-        dismissible: !pinned,
-        headline: notice.title,
-        strongWhenRead: pinned,
-        summary: notice.body
-      }}
-      unseen={unseen}
-    />
-  )
-}
 
 /** The newest routine run with a result to show (routine-model.ts): silent ticks never reach it. */
 const $routineResult = computed($cronJobs, jobs => latestRoutineResult(jobs))
@@ -780,7 +719,6 @@ export const TRAY_ITEMS: readonly TrayItemDefinition[] = [
   { Card: AppUpdateCard, $state: $pendingUpdate, id: 'app-update', section: 'app-updates' },
   { Card: BackendUpdateWaitCard, $state: $backendUpdateWaitItem, id: 'backend-update-wait', section: 'app-updates' },
   { Card: UsageStatsCard, $state: $usageStatsItem, id: 'usage-stats', section: 'from-hermes' },
-  { Card: FreePlanNoticeCard, $state: $freeTierNoticeItem, id: 'free-tier-notice', section: 'from-hermes' },
   {
     Card: NewVersionCard,
     $state: computed($newVersionReady, ready => (ready ? { news: 'ready' } : null)),

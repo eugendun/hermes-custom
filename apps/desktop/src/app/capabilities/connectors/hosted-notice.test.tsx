@@ -1,22 +1,23 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-
-import { $freeTierSignIn } from '@/store/free-tier-sign-in'
 
 import { HostedNotice } from './hosted-notice'
 
 afterEach(() => {
   cleanup()
-  $freeTierSignIn.set({ status: 'closed' })
 })
 
-describe('the Connectors line for a guest', () => {
-  it('offers a Sign in that starts the sign-in', () => {
-    render(<HostedNotice hasGuest phase="ready" />)
+describe('the Connectors line in a build without the Nous account', () => {
+  it('offers no sign-in door and stays silent for a guest', () => {
+    const { container } = render(<HostedNotice hasGuest phase="ready" />)
 
-    expect(screen.getByText('Connections stay on this computer until you sign in.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(container.textContent).toBe('')
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+  })
 
-    expect($freeTierSignIn.get().status).toBe('requested')
+  it('still explains a managed connector that is unavailable', () => {
+    render(<HostedNotice hasGuest={false} phase="unavailable" />)
+
+    expect(screen.getByText('Managed apps are not available for this account yet.')).toBeTruthy()
   })
 })
