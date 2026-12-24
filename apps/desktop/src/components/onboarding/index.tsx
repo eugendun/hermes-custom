@@ -46,7 +46,6 @@ import { usePortalShell } from '@/store/shell-variant'
 import type { OAuthProvider } from '@/types/hermes'
 
 import { DocsLink, FlowPanel, Status } from './flow'
-import { FreeTierSetupNotice } from './free-tier-setup-notice'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 import { DecodedLabel } from './glyph'
 import { SetupGuide, SetupGuideOffer } from './guide'
@@ -439,7 +438,6 @@ export function DesktopOnboardingOverlay({
       <div className="onboarding-body grid gap-3 p-5">
         <SetupTarget pinned={Boolean(onboarding.targetScope)} scope={scope} />
         {reason ? <ReasonNotice reason={reason} /> : null}
-        {ready && showPicker && !freeTierIntro && !onboarding.manual ? <FreeTierSetupNotice ctx={ctx} /> : null}
         {ready ? (
           freeTierIntro ? (
             <FreeTierReadyPanel

@@ -291,6 +291,8 @@ describe('Linux AppImage single-range differential downloads against R2-strict e
     const publicBase = 'https://hermes-assets.nousresearch.com'
     vi.stubEnv('CLOUDFLARE_R2_PUBLIC_URL', publicBase)
     vi.stubEnv('HERMES_DESKTOP_CHANNEL', 'canary')
+    // This fork publishes no stable feed; a canary tag is what still bakes a linux.publish block.
+    vi.stubEnv('HERMES_PAYLOAD_TAG', 'canary.20260101T000000Z-v1.2.3')
     vi.stubEnv('HERMES_DESKTOP_VARIANT', 'bundled')
 
     const configPath = path.resolve(import.meta.dirname, '../../electron-builder.config.cjs')

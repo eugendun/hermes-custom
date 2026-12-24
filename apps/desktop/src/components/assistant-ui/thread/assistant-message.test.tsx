@@ -648,76 +648,6 @@ describe('error card layout (Error System Overhaul)', () => {
     expect(requestComposerInsert).toHaveBeenCalledWith('continue', { target: 'main' })
   })
 
-  it('names an out-of-credits turn on its card too: the banner may be off screen', async () => {
-    render(
-      <MemoryRouter>
-        <Harness assistant={failedMessage({ code: 'billing', layer: 'billing', provider: 'nous', retryable: false })} />
-      </MemoryRouter>
-    )
-
-    expect(await screen.findByRole('button', { name: en.assistant.thread.errorOpenBillingSettings })).toBeTruthy()
-  })
-
-  it("opens the failing provider's own billing page from this chat's billing wall", async () => {
-    const { $activeSessionId } = await import('@/store/session')
-    const { clearBillingBlock, setBillingBlock } = await import('@/store/billing-block')
-    $activeSessionId.set('wall-session')
-    setBillingBlock('wall-session', {
-      billing_url: 'https://platform.openai.com/settings/organization/billing',
-      is_nous: false,
-      message: 'out of credits',
-      provider: 'openai',
-      provider_label: 'OpenAI'
-    } as never)
-
-    try {
-      render(
-        <MemoryRouter>
-          <Harness
-            assistant={failedMessage({ code: 'billing', layer: 'billing', provider: 'openai', retryable: false })}
-          />
-        </MemoryRouter>
-      )
-
-      fireEvent.click(await screen.findByRole('button', { name: en.assistant.thread.errorOpenBillingSettings }))
-      expect(openExternalLink).toHaveBeenCalledWith('https://platform.openai.com/settings/organization/billing')
-    } finally {
-      clearBillingBlock('wall-session')
-      $activeSessionId.set(null)
-    }
-  })
-
-  it('never retargets an older card at a later wall from another provider in the same chat', async () => {
-    openExternalLink.mockClear()
-    const { $activeSessionId } = await import('@/store/session')
-    const { clearBillingBlock, setBillingBlock } = await import('@/store/billing-block')
-    $activeSessionId.set('wall-session')
-    setBillingBlock('wall-session', {
-      billing_url: 'https://platform.openai.com/settings/organization/billing',
-      is_nous: false,
-      message: 'out of credits',
-      model: 'gpt-5',
-      provider: 'openai',
-      provider_label: 'OpenAI'
-    })
-
-    try {
-      render(
-        <MemoryRouter>
-          <Harness
-            assistant={failedMessage({ code: 'billing', layer: 'billing', provider: 'nous', retryable: false })}
-          />
-        </MemoryRouter>
-      )
-
-      fireEvent.click(await screen.findByRole('button', { name: en.assistant.thread.errorOpenBillingSettings }))
-      expect(openExternalLink).not.toHaveBeenCalled()
-    } finally {
-      clearBillingBlock('wall-session')
-      $activeSessionId.set(null)
-    }
-  })
-
   it("never sends a third-party provider's credit failure to Nous billing without its billing link", async () => {
     render(
       <MemoryRouter>
@@ -832,8 +762,8 @@ describe("a window plan's limit: one-click switch and credits (no silent switch)
 
     await waitFor(() => expect(onReload).toHaveBeenCalledTimes(1))
     expect(switchSessionModel).toHaveBeenCalledWith('rt-1', 'example/model-free:free', 'nous')
-    // No balance: the credits way on is Billing, labelled for what it does.
-    expect(screen.getByRole('button', { name: 'Open billing settings' })).toBeTruthy()
+    // No balance, and this build has no Nous billing: no credits way on, no billing door.
+    expect(screen.queryByRole('button', { name: 'Open billing settings' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Turn on Keep going on credits' })).toBeNull()
     // The generic provider menu is replaced by the one-click switch.
     expect(screen.queryByRole('button', { name: 'Switch provider' })).toBeNull()
@@ -861,25 +791,26 @@ describe("a window plan's limit: one-click switch and credits (no silent switch)
     expect(onReload).not.toHaveBeenCalled()
   })
 
-  it('with a balance and Keep going off, offers to turn on Keep going (a lasting setting)', async () => {
+  it('offers no credits switch: this build has no Nous billing', async () => {
     render(
       <MemoryRouter>
         <Harness assistant={limitMessage('use_credits')} />
       </MemoryRouter>
     )
 
-    expect(await screen.findByRole('button', { name: 'Turn on Keep going on credits' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Switch to Model Free (free)' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Switch to Model Free (free)' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Turn on Keep going on credits' })).toBeNull()
   })
 
-  it('with no model to offer, still points at choosing one', async () => {
+  it('with no model to offer, shows no billing door', async () => {
     render(
       <MemoryRouter>
         <Harness assistant={limitMessage('add_credits', false)} />
       </MemoryRouter>
     )
 
-    expect(await screen.findByRole('button', { name: 'Open billing settings' })).toBeTruthy()
+    expect(await screen.findByText(/daily limit/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open billing settings' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Switch to / })).toBeNull()
   })
 })

@@ -329,7 +329,8 @@ function EngineAccessRow({
   // `nous` is offered only where the Nous tool gateway serves the engine AND the backend knows it
   // (it reports `credentials.nous`): an older backend would read a saved `nous` as `auto`.
   const nousRoute = Boolean(signIn?.nous) && typeof held.nous === 'boolean'
-  const authModes = LIVE_AUTH_MODES.filter(value => value !== 'nous' || nousRoute)
+  // This build ships without the Nous subscription: only the user's own API keys are offered.
+  const authModes = LIVE_AUTH_MODES.filter(value => value === 'api_key')
   const authLabels = authModeLabels(c, vendor, nousRoute)
   const badge = readinessLabel(kinds, ready, nousRoute && nextLiveCredential(auth, held) === 'nous')
   const { frame, title } = rowFrame(compact, mode, engineShortName(c, mode))

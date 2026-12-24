@@ -24,8 +24,9 @@ interface ModeCardProps {
 }
 
 // Classic reads local-first; the redesign leads with the hosted option (18563:12326).
-const CLASSIC_MODE_ORDER: readonly GatewayMode[] = ['local', 'cloud', 'remote', 'ssh']
-const REDESIGN_MODE_ORDER: readonly GatewayMode[] = ['cloud', 'remote', 'ssh', 'local']
+// This build has no Nous-hosted (Hermes Cloud) option: local, remote and SSH only.
+const CLASSIC_MODE_ORDER: readonly GatewayMode[] = ['local', 'remote', 'ssh']
+const REDESIGN_MODE_ORDER: readonly GatewayMode[] = ['remote', 'ssh', 'local']
 
 function ModeHint({ hint }: { hint: string }) {
   return (

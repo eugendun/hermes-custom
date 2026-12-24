@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { type ReactElement, useEffect, useState } from 'react'
 
 import { UpdateStatusCard, VersionBundleNotice, VersionHero } from '@/components/update-status'
+import { UpstreamReleaseRow } from '@/components/upstream-release'
 import { hasVersionDetailRows, VersionDetails } from '@/components/version-details'
 import type { DesktopVersionInfo } from '@/global'
 import { useI18n } from '@/i18n'
@@ -108,6 +109,8 @@ function AppUpdatesSettings({ includeUninstall }: AppUpdatesSettingsProps): Reac
             <SectionHeading icon={RefreshCw} title={t.settings.about.updates} />
             <div className="grid gap-3" id={settingElementId(SETTING_IDS.about.updates)}>
               <UpdateStatusCard target="client" version={version} />
+              {/* This build has no feed of its own: the official releases are a notice, not an update. */}
+              <UpstreamReleaseRow />
               <UpdateChannelRow />
               <PrestageUpdatesRow />
               {/* Client and remote backend updates are independent. Only the client has release notes. */}
@@ -167,6 +170,11 @@ function RedesignAbout({ clientOwned, includeUninstall, remote, showBackend, ver
           id={settingElementId(SETTING_IDS.about.updates)}
           remote={remote}
         />
+        <SettingsGroup title={t.settings.about.updates}>
+          <SettingsCard>
+            <UpstreamReleaseRow />
+          </SettingsCard>
+        </SettingsGroup>
         {(hasClientChannel || hasBackendChannel || hasPrestage) && (
           <SettingsGroup title={t.settings.about.updates}>
             <SettingsCard>

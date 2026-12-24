@@ -1076,6 +1076,13 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
  * the same notice flag) offers the free models without interrupting.
  */
 async function applyFreeTierIntro(ctx: OnboardingContext, runtime: RuntimeReadinessResult) {
+  // This build ships without the Nous free-tier programme: no anonymous account is provisioned and
+  // no intro overlay is raised. Onboarding goes straight to the provider picker.
+  void ctx
+  void runtime
+
+  return
+
   setFreeTierRoute(runtime.freeTier)
   await refreshFreeTierStatus(ctx.requestGateway)
 

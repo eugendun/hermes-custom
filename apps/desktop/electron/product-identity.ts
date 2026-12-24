@@ -29,8 +29,13 @@ interface IdentityPaths {
   getPath(name: 'appData' | 'userData'): string
 }
 
+// `pinUserData` is this fork's own flag: a build that must run beside the official app claims its
+// own directory even when it shares Stable's names.
 const isSeparate = (identity: Readonly<ProductIdentity>): boolean =>
-  identity.light || Boolean(identity.token) || identity.appNamePascal !== identity.artifactNamePascal
+  identity.light ||
+  Boolean(identity.token) ||
+  Boolean(identity.pinUserData) ||
+  identity.appNamePascal !== identity.artifactNamePascal
 
 /** The userData folder this build runs on. Call it before `applyDesktopIdentity`, which moves `userData` there. */
 export function desktopUserDataPath(

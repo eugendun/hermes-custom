@@ -524,7 +524,7 @@ describe('GatewaySettings', () => {
     })
 
     it.each([false, true])(
-      'renders the Connection mode cards and the Hermes Cloud view, with no URL form (embedded: %s)',
+      'renders the Connection mode cards with no URL form and no Cloud view (embedded: %s)',
       async embedded => {
         const fetchMock = installWebapp('gated')
         const toLogin = vi.fn((event: Event) => event.preventDefault())
@@ -535,11 +535,9 @@ describe('GatewaySettings', () => {
         // Local is the machine serving the page, shown once (under the Local card it opens on).
         expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy()
         expect(screen.getAllByText(window.location.origin)).toHaveLength(1)
-        fireEvent.click(screen.getByRole('button', { name: new RegExp(en.settings.gateway.cloudDesc) }))
-        // The serving gateway holds the Nous sign-in: Cloud says how to sign in, never a URL and headers form.
-        expect(await screen.findByText(cloudCopy.page.signInDesc)).toBeTruthy()
+        // This build ships no Nous-hosted Cloud mode card: local, remote and SSH only.
+        expect(screen.queryByRole('button', { name: new RegExp(en.settings.gateway.cloudDesc) })).toBeNull()
         expect(screen.queryByRole('textbox')).toBeNull()
-        expect(fetchedPaths(fetchMock)).toContain('/api/cloud/machines')
         fireEvent.click(screen.getByRole('button', { name: new RegExp(en.settings.gateway.localDesc) }))
         const signOut = await screen.findByRole('button', { name: 'Sign out' })
 

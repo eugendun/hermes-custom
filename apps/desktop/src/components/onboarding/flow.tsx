@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { HandoffResult } from '@/components/free-tier/sign-in-dialog'
 import { ModelPickerDialog } from '@/components/model-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -555,7 +554,7 @@ function ConfirmingModelPanel({
 }
 
 /** Which account the sign-in landed on and what moved: the free-tier result's own lines. */
-function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boolean; signedIn: OnboardingSignedIn }) {
+function SignedInLines({ leaving, signedIn: { email } }: { leaving: boolean; signedIn: OnboardingSignedIn }) {
   const { t } = useI18n()
 
   return (
@@ -570,7 +569,6 @@ function SignedInLines({ leaving, signedIn: { email, handoff } }: { leaving: boo
           {t.freeTier.signedInAsLabel} <span className="font-medium text-foreground">{email}</span>
         </p>
       ) : null}
-      {handoff ? <HandoffResult handoff={handoff} /> : null}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { gaugeTitle, type ModelOptionsResult } from '@hermes/shared'
+import type { ModelOptionsResult } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
@@ -41,13 +41,11 @@ import {
   Zap
 } from '@/lib/icons'
 import { modelOptionsQueryKey } from '@/lib/model-options'
-import { planGaugeFromPlanUsage } from '@/lib/plan-gauge'
 import { queryClient } from '@/lib/query-client'
 import { type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { resolveSessionTimerSince } from '@/lib/session-timer-since'
 import { cacheHitLabel, contextBarLabel, LiveDuration, tokensPerSecondLabel, usageContextLabel } from '@/lib/statusbar'
 import { rollbackSentence } from '@/lib/update-copy'
-import { formatPercentUsed, formatResetsIn } from '@/lib/usage-percent'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
 import { resolveVersionStatus } from '@/lib/version-status'
@@ -482,12 +480,6 @@ export function useStatusbarItems({
         ? undefined
         : queryClient.getQueryData<ModelOptionsResult>(JSON.parse(focusedCatalogKey) as unknown[])
   )
-  const accountPlanGauge = useMemo(
-    () => planGaugeFromPlanUsage(cachedModelOptions?.providers.find(provider => provider.slug === 'nous')?.plan_usage),
-    [cachedModelOptions]
-  )
-  const planGauge = currentUsage.plan_gauge ?? accountPlanGauge
-  const planUsed = planGauge ? Math.min(1, Math.max(0, planGauge.used_bp / 10_000)) : 0
   const tokensPerSecond = tokensPerSecondLabel(currentUsage)
 
   // The active socket is part of the route: `default` on Box and `default` on
@@ -832,28 +824,6 @@ export function useStatusbarItems({
         toggleLabel: copy.toggleSessionTimer,
         variant: 'text'
       },
-      {
-        // Window plans only: today's allowance (else the one that binds) at a glance; opens Billing.
-        className:
-          planUsed >= 0.8
-            ? 'text-ds-danger'
-            : planUsed >= 0.5
-              ? 'text-ds-warning'
-              : undefined,
-        hidden: !planGauge,
-        icon: <Activity className="size-3" />,
-        id: 'plan-usage',
-        label: planGauge
-          ? `${gaugeTitle({ label: planGauge.id, title: planGauge.label }, { day: t.modelPicker.today, month: t.modelPicker.month, top_tier: t.modelPicker.topTier, week: t.modelPicker.week })} ${formatPercentUsed(planUsed)}`
-          : undefined,
-        title: planGauge
-          ? copy.planUsageTitle(formatPercentUsed(planUsed), formatResetsIn(planGauge.resets_at_ms) ?? '')
-          : undefined,
-        to: `${SETTINGS_ROUTE}?tab=billing`,
-        // Listed in the bar's show/hide menu only for window plans; everyone else never sees the entry.
-        toggleLabel: planGauge ? copy.togglePlanUsage : undefined,
-        variant: 'action'
-      },
       systemResourcesItem,
       {
         ...approvalModeItem,
@@ -892,8 +862,6 @@ export function useStatusbarItems({
       gaugeUsage,
       sessionStartedAt,
       gatewayState,
-      planGauge,
-      planUsed,
       promptCacheItem,
       systemResourcesItem,
       t.modelPicker,

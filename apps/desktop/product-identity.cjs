@@ -9,7 +9,9 @@
 'use strict'
 
 const variants = {
-  '': { display: 'Hermes', kebab: 'hermes', pascal: 'Hermes' },
+  // This fork builds a private, Nous-subscription-free app: own name, own bundle id, own userData,
+  // no update feed. It talks to the same local backend and CLI.
+  '': { display: 'Hermes Custom', kebab: 'hermes-custom', pascal: 'HermesCustom' },
   light: {
     display: 'Hermes Light',
     kebab: 'hermes-light',
@@ -73,9 +75,13 @@ const identity = {
   store,
   light,
   displayName,
-  appId: `com.nousresearch.${name.kebab}${kebabSuffix}`,
-  // Store and commit builds do not publish a release feed.
-  channel: store || buildCommit ? null : light ? (canary ? 'light-canary' : 'light') : (canary ? 'canary' : 'latest'),
+  // Run beside the official Hermes: own userData dir, own single-instance lock.
+  pinUserData: !store,
+  appId: `dev.eugen.${name.kebab}${kebabSuffix}`,
+  // Store and commit builds do not publish a release feed. This fork publishes none of its own:
+  // a private stable build must never auto-update itself into the official Hermes. Canary tags keep
+  // their channel so the release tooling still names them.
+  channel: store || buildCommit ? null : canary ? (light ? 'light-canary' : 'canary') : null,
   appNamePascal: `${name.pascal}${pascalSuffix}`,
   artifactNamePascal: name.pascal,
   windowsExecutableName: kebabSuffix ? cliName : displayName,

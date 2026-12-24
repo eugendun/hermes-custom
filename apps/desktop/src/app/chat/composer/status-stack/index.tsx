@@ -7,17 +7,14 @@ import { blurComposerInput } from '@/app/chat/composer/focus'
 import { useSessionView } from '@/app/chat/session-view'
 import { AGENTS_ROUTE } from '@/app/routes'
 import type { SubmitTextOptions } from '@/app/session/hooks/use-prompt-actions/utils'
-import { BillingBanner } from '@/components/billing-banner'
 import { composerDockCard } from '@/components/chat/composer-dock'
 import { StatusSection } from '@/components/chat/status-section'
-import { FreeTierNoticeStrip, useFreeTierNoticeOwner } from '@/components/free-tier/notice-strip'
 import { SharedMetricsConsentStrip, useSharedMetricsStripShown } from '@/components/shared-metrics/consent-strip'
 import { Codicon } from '@/components/ui/codicon'
 import { type Translations, useI18n } from '@/i18n'
 import { todoTree } from '@/lib/todos'
 import { useSessionSlice, useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
-import { $billingBlocks } from '@/store/billing-block'
 import {
   type ComposerStatusItem,
   dismissBackgroundProcess,
@@ -25,7 +22,6 @@ import {
   type StatusGroup,
   stopBackgroundProcess
 } from '@/store/composer-status'
-import { $freeTierRoute, $freeTierStatus, freeTierStripPending } from '@/store/free-tier'
 import { $interfaceMode, shownInMode, type Tiered } from '@/store/interface-mode'
 import { $previewStatusBySession, dismissPreviewArtifact } from '@/store/preview-status'
 import { $sessionControlBySession, refreshSessionControl, visibleControlError } from '@/store/session-control'
@@ -140,15 +136,8 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
   const controlEntry = useSessionValue($sessionControlBySession, displaySessionId)
   const goalOwnerKey = useGoalDialogOwner(binding.goalStoredId, actionSessionId, binding.ownerRouteKey).ownerKey
 
-  const billing = useSessionValue($billingBlocks, sessionId)
-  const freeTierStatus = useStore($freeTierStatus)
-  const freeTierRoute = useStore($freeTierRoute)
-  // One claimed owner across every mounted composer, so a split view shows the
-  // notice once — and a non-owning stack adds no empty row to its card.
-  const ownsFreeTierNotice = useFreeTierNoticeOwner()
-  const freeTierNotice = ownsFreeTierNotice && freeTierStripPending(freeTierStatus, freeTierRoute)
-  // Same single owner, one offer at a time: the metrics question waits for the free-tier notice.
-  const sharedMetricsOffer = useSharedMetricsStripShown(ownsFreeTierNotice && !freeTierNotice)
+  // One offer at a time; the metrics question no longer competes with a free-tier notice.
+  const sharedMetricsOffer = useSharedMetricsStripShown(true)
 
   const isStructuredSupported = controlEntry?.capability === 'supported'
 
@@ -220,20 +209,6 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
       : []
 
   const sections: { key: string; node: ReactNode }[] = []
-
-  // Billing wall sits at the very top of the stack — it's the most important
-  // thing above the composer when the account is out of credits. Rendered here
-  // (not as a composer-disable) so slash commands stay usable.
-  if (sessionId && billing) {
-    sections.push({ key: 'billing', node: <BillingBanner sessionId={sessionId} /> })
-  }
-
-  // Below the billing wall (a blocker outranks an offer), above everything the
-  // session itself is doing. The strip retires itself the moment any of its
-  // actions acks the notice.
-  if (freeTierNotice) {
-    sections.push({ key: 'free-tier', node: <FreeTierNoticeStrip /> })
-  }
 
   if (sharedMetricsOffer) {
     sections.push({ key: 'shared-metrics', node: <SharedMetricsConsentStrip /> })

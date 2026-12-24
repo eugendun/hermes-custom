@@ -19,6 +19,9 @@ interface ProductIdentity {
   msixAppIdWithOrg: string
   /** R2 identity token on channel builds; absent on legacy products. */
   readonly token?: string
+  /** Pin Electron's userData (and with it the single-instance lock) to appNamePascal even when the
+   *  artifact shares Stable's name. Set by forks that must run beside the official app. */
+  readonly pinUserData?: boolean
   /** Channel subscription for channel builds; legacy electron-updater label otherwise. Stable tags:
    *  "latest" | "light"; canary tags: "canary" | "light-canary". Null
    *  for Store and commit builds (no release feed). */

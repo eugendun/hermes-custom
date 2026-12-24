@@ -304,40 +304,6 @@ describe('ConfigSettings voice providers', () => {
     expect(option.textContent).not.toContain('sign-in')
   })
 
-  it('offers plans, not sign-in, to a signed-in Nous user whose plan lacks it; xAI also takes a key', async () => {
-    getHermesConfigRecord.mockResolvedValue({ stt: { enabled: true, provider: 'nous' } })
-    getToolsetConfig.mockResolvedValue({
-      name: 'stt',
-      has_category: true,
-      stt_auto_provider: null,
-      providers: [
-        sttRow('Nous Subscription', 'openai', 'needs_auth', {
-          managed_nous_feature: 'stt',
-          auth_detail: 'not_entitled'
-        })
-      ]
-    })
-
-    const { unmount } = renderVoiceSettings()
-    expect(await screen.findByRole('button', { name: 'View plans' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
-    unmount()
-
-    getHermesConfigRecord.mockResolvedValue({ stt: { enabled: true, provider: 'xai' } })
-    getToolsetConfig.mockResolvedValue({
-      name: 'stt',
-      has_category: true,
-      stt_auto_provider: null,
-      providers: [
-        sttRow('xAI', 'xai', 'needs_auth', {
-          post_setup: 'xai_grok',
-          alt_env_vars: [{ key: 'XAI_API_KEY', prompt: 'xAI API key', is_set: false }]
-        })
-      ]
-    })
-    renderVoiceSettings()
-    expect(await screen.findByText('XAI_API_KEY')).toBeTruthy()
-  })
 })
 
 async function fieldCombobox(key: string): Promise<HTMLElement> {

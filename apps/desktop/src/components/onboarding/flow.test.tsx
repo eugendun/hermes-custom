@@ -134,7 +134,7 @@ describe('ConfirmingModelPanel model pick', () => {
 })
 
 describe('ConfirmingModelPanel sign-in result', () => {
-  it('names the account and what moved before Begin', async () => {
+  it('names the account before Begin', async () => {
     $desktopOnboarding.set({
       ...confirmingModelState(),
       flow: {
@@ -142,14 +142,15 @@ describe('ConfirmingModelPanel sign-in result', () => {
         label: 'OpenAI OAuth (ChatGPT)',
         providerSlug: 'openai',
         saving: false,
-        signedIn: { email: 'someone@example.com', handoff: { lines: ['Your apps moved.'], state: 'claimed' } },
+        signedIn: { email: 'someone@example.com', handoff: null },
         status: 'confirming_model'
       }
     })
 
     render(<Harness />)
+
+    // This build shows the account only: the free-tier handoff lines are not part of it.
     expect(screen.getByText('someone@example.com')).toBeTruthy()
-    expect(screen.getByText('Your apps moved.')).toBeTruthy()
   })
 
   it('shows Done and unchanged-default messaging when keepExistingDefault is true', () => {

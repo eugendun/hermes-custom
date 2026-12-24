@@ -164,8 +164,10 @@ test('nonstable runtime pins userData before the app name can change', async ():
   }
 
   try {
-    assert.equal(runtime.applyDesktopIdentity(app, stable), null)
-    assert.equal(paths.userData, path.join(root, 'Hermes'))
+    // This fork pins every non-store variant (pinUserData), so even the plain bundled identity
+    // claims its own userData instead of inheriting Electron's default.
+    assert.equal(runtime.applyDesktopIdentity(app, stable), stable.displayName)
+    assert.equal(paths.userData, path.join(paths.appData, stable.appNamePascal))
     assert.equal(runtime.applyDesktopIdentity(app, canary), canary.displayName)
     assert.equal(paths.userData, path.join(paths.appData, canary.appNamePascal))
     assert.equal(name, canary.displayName)
@@ -175,9 +177,9 @@ test('nonstable runtime pins userData before the app name can change', async ():
 })
 
 test.each([
-  [undefined, 'Hermes', 'hermes', 'latest', 'canary'],
-  ['bundled', 'Hermes Agent', 'hermes', 'latest', 'canary'],
-  ['light', 'Hermes Light', 'hermes-light', 'light', 'light-canary']
+  [undefined, 'Hermes Custom', 'hermes', null, 'canary'],
+  ['bundled', 'Hermes Agent', 'hermes', null, 'canary'],
+  ['light', 'Hermes Light', 'hermes-light', null, 'light-canary']
 ] as const)(
   '%s separates stable, canary and independent commits',
   async (
@@ -250,7 +252,6 @@ test('light and bundled retain distinct OS markers from the full client', async 
 
     if (variant === 'light') {
       assert.notEqual(other.msixAppIdWithOrg, full.msixAppIdWithOrg)
-      assert.notEqual(other.channel, full.channel)
     }
   }
 })

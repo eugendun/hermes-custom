@@ -27,7 +27,6 @@ import {
   Info,
   Keyboard,
   KeyRound,
-  Network,
   RefreshCw,
   Search,
   Settings2,
@@ -59,8 +58,6 @@ import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 import { AboutSettings } from './about-settings'
 import { AppearanceSettings } from './appearance-settings'
 import { BackupSettings } from './backup-settings'
-import { BILLING_VIEWS, BillingSettings, type BillingSubView } from './billing'
-import { deriveBillingView, useBillingState, useSubscriptionState } from './billing/use-billing-state'
 import { ConfigSettings } from './config-settings'
 import { useConfigTransfer } from './config-transfer'
 import { SECTIONS } from './constants'
@@ -94,7 +91,6 @@ import { SystemStatusItemsContext } from './system/status-items-context'
 import type { SettingsPageProps, SettingsView as SettingsViewId } from './types'
 import { UsageSettings } from './usage'
 import { vaultOwnerKey, VaultSettings } from './vault-settings'
-import { useWebAccessAvailable, WebAccessSettings } from './web-access-settings'
 
 // Pages that take nothing but the resolved sub-page.
 const SUBPAGE_VIEWS: Partial<Record<SettingsViewId, ComponentType<{ subpage?: string }>>> = {
@@ -116,12 +112,7 @@ const REDESIGN_SETTINGS_PAGES: Partial<Record<SettingsViewId, ComponentType>> = 
 
 /** The Settings pages that carry the page hero band (Account & Plan's overview 18563:12067, Machines
  *  18563:12326); the redesign only. */
-function settingsHeroArt(
-  redesign: boolean,
-  view: SettingsViewId,
-  billingView: BillingSubView,
-  canViewPlans: boolean
-): PageHeroArt | undefined {
+function settingsHeroArt(redesign: boolean, view: SettingsViewId): PageHeroArt | undefined {
   if (!redesign) {
     return undefined
   }
@@ -130,18 +121,12 @@ function settingsHeroArt(
     return 'veil'
   }
 
-  return view === 'billing' && (billingView === 'overview' || !canViewPlans) ? 'stream' : undefined
+  return undefined
 }
 
 /** Home draws no hero band; every detail page keeps the one it had. */
-function settingsSurfaceHero(
-  home: boolean,
-  simplified: boolean,
-  view: SettingsViewId,
-  billingView: BillingSubView,
-  canViewPlans: boolean
-): PageHeroArt | undefined {
-  return home ? undefined : settingsHeroArt(simplified, view, billingView, canViewPlans)
+function settingsSurfaceHero(home: boolean, simplified: boolean, view: SettingsViewId): PageHeroArt | undefined {
+  return home ? undefined : settingsHeroArt(simplified, view)
 }
 
 function recordSettingsUse(home: boolean, view: SettingsViewId) {
@@ -472,12 +457,6 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   // sub-view is deep-linkable and survives a refresh.
   const [providerView, setProviderView] = useRouteEnumParam<ProviderView>('pview', PROVIDER_VIEWS, 'accounts')
   const [keysView] = useRouteEnumParam<KeysView>('kview', KEYS_VIEWS, 'tools')
-  const [billingView] = useRouteEnumParam<BillingSubView>('bview', BILLING_VIEWS, 'overview')
-  const billingState = useBillingState()
-  const subscriptionState = useSubscriptionState()
-  const billingPresentation = deriveBillingView(billingState.data, subscriptionState.data)
-  const canViewPlans = billingPresentation.status === 'normal' && Boolean(billingPresentation.plan?.action)
-
   // Jump to a section + its sub-view in one navigate. Two sequential setters
   // would each read the same stale `search` and the second would clobber the
   // first's `tab` — so the sub-view never opened on narrow screens.
@@ -516,14 +495,13 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
 
   const { exportConfig, importConfig, resetConfig } = useConfigTransfer(importInputRef, onConfigSaved)
 
-  const webAccessAvailable = useWebAccessAvailable()
-
-  // Where the nav hides Web Access, its deep link lands on Gateways, like the Connections alias.
+  // This build ships no Nous-hosted Web access pane: its deep link lands on Gateways, like the
+  // Connections alias.
   useEffect(() => {
-    if (activeView === 'web-access' && !webAccessAvailable) {
+    if (activeView === 'web-access') {
       setActiveView('gateway')
     }
-  }, [activeView, setActiveView, webAccessAvailable])
+  }, [activeView, setActiveView])
 
   const navGroups: OverlayNavGroup[] = useMemo(
     () =>
@@ -563,33 +541,6 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             id: 'notifications',
             label: t.settings.nav.notifications,
             onSelect: () => setActiveView('notifications')
-          },
-          {
-            active: activeView === 'billing',
-            children: [
-              {
-                active: activeView === 'billing' && (billingView === 'overview' || !canViewPlans),
-                icon: BarChart3,
-                id: 'bview:overview',
-                label: t.settings.subpages.billingOverview,
-                onSelect: () => openSubView('billing', 'bview', 'overview', 'overview')
-              },
-              ...(canViewPlans
-                ? [
-                    {
-                      active: activeView === 'billing' && billingView === 'plans',
-                      icon: BarChart3,
-                      id: 'bview:plans',
-                      label: t.settings.subpages.billingPlans,
-                      onSelect: () => openSubView('billing', 'bview', 'plans', 'overview')
-                    }
-                  ]
-                : [])
-            ],
-            icon: BarChart3,
-            id: 'billing',
-            label: t.settings.nav.billing,
-            onSelect: () => setActiveView('billing')
           },
           // Redesign-only destinations: the Command Center's Usage and System pages, folded into
           // Settings. Classic keeps them where they are.
@@ -647,18 +598,6 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             label: t.settings.nav.gateway,
             onSelect: () => setActiveView('gateway')
           },
-          // Serving the Webapp from THIS machine: only the native app on its local connection.
-          ...(webAccessAvailable
-            ? [
-                {
-                  active: activeView === 'web-access',
-                  icon: Network,
-                  id: 'web-access',
-                  label: t.settings.gateway.webAccess.title,
-                  onSelect: () => setActiveView('web-access')
-                }
-              ]
-            : []),
           {
             active: activeView === 'keybinds',
             icon: Keyboard,
@@ -749,15 +688,12 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
       }),
     [
       activeView,
-      billingView,
-      canViewPlans,
       keysView,
       plugins,
       providerView,
       simplified,
       subpage,
       t,
-      webAccessAvailable,
       setActiveView,
       openProviderView,
       openKeysView,
@@ -830,12 +766,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     />
   ) : activeView === 'keys' ? (
     <KeysSettings onViewChange={openKeysView} view={keysView} />
-  ) : activeView === 'billing' ? (
-    <BillingSettings />
   ) : RedesignSettingsPage ? (
     <RedesignSettingsPage />
-  ) : activeView === 'web-access' ? (
-    <WebAccessSettings />
   ) : activeView === 'plugins' ? (
     <PluginSettingsPane
       entries={plugins.entries}
@@ -869,7 +801,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             titleAction={<SettingsSearchButton />}
           />
         )}
-        <SettingsMain hero={settingsSurfaceHero(showsHome, simplified, activeView, billingView, canViewPlans)}>
+        <SettingsMain hero={settingsSurfaceHero(showsHome, simplified, activeView)}>
           <ClassicCommandCenterTabRedirect simplified={simplified} view={activeView} />
           <SettingsSurface home={showsHome}>
             <SettingsBreadcrumbContext.Provider value>

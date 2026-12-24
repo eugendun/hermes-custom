@@ -24,7 +24,6 @@ import {
 import { useComposerScope } from '@/app/chat/composer/scope'
 import { useSessionView } from '@/app/chat/session-view'
 import { SETTINGS_ROUTE } from '@/app/routes'
-import { useBillingApi } from '@/app/settings/billing/api'
 import { settingsOwnerElsewhere } from '@/app/settings/profile-scope'
 import { providerSettingsRoute } from '@/app/settings/provider-settings-route'
 import { dispatchedTo } from '@/components/assistant-ui/thread/agent-delivery'
@@ -54,7 +53,6 @@ import { ToolDrawerAutoRetract } from '@/components/assistant-ui/tool/tool-step'
 import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button'
 import { formatElapsed } from '@/components/chat/activity-timer'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
-import { FreePlanLimitCard } from '@/components/free-tier/plan-limit'
 import { ActionsMenu, renderActionItem } from '@/components/ui/actions-menu'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -99,10 +97,8 @@ import { $touchPointer } from '@/lib/touch-interaction'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { playSpeechText, stopVoicePlayback } from '@/lib/voice-playback'
-import { requestBillingSettings, runBillingRecovery, sessionBillingBlock } from '@/store/billing-block'
 import { $connectionsRegistry, registryConnectionKind } from '@/store/connection-registry-state'
 import { DESKTOP_BUTTON_ACTIONS, recordAction } from '@/store/desktop-metrics'
-import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { notifyError } from '@/store/notifications'
 import { startManualOnboarding, startManualProviderOAuth } from '@/store/onboarding'
 import { useReplyAwaitingContinuation } from '@/store/paused-replies'
@@ -886,49 +882,6 @@ const SwitchToModelAction: FC<{ className: string; suggestion: UsageLimitSuggest
   )
 }
 
-// usage_window, Keep going off with a balance: "Use credits" turns the account
-// setting on (the same call as Settings → Billing's switch), then re-runs the
-// turn. A refusal (remote spending not allowed yet, step-up) opens Billing, which
-// explains and fixes it.
-const UseCreditsAction: FC<{ className: string; suppressReload?: boolean }> = ({
-  className,
-  suppressReload = false
-}) => {
-  const { t } = useI18n()
-  const copy = t.assistant.thread
-  const aui = useAui()
-  const api = useBillingApi()
-  const [busy, setBusy] = useState(false)
-
-  const turnOnCredits = useCallback(async () => {
-    triggerHaptic('submit')
-    setBusy(true)
-
-    try {
-      const result = await api.updateKeepGoingOnCredits(true)
-
-      if (result.ok) {
-        if (!suppressReload) {
-          aui.message().reload()
-        }
-      } else {
-        requestBillingSettings()
-      }
-    } catch (error) {
-      notifyError(error, copy.errorUseCreditsFailed)
-    } finally {
-      setBusy(false)
-    }
-  }, [api, aui, copy.errorUseCreditsFailed, suppressReload])
-
-  return (
-    <button className={className} disabled={busy} onClick={() => void turnOnCredits()} type="button">
-      {busy && <Loader2Icon className="size-3 animate-spin" />}
-      {copy.errorUseCredits}
-    </button>
-  )
-}
-
 // One client-side retry of THIS turn at the provider's own reset moment (#98852,
 // option B): arm → visible countdown + Cancel → fires `message().reload()` — the
 // exact call behind the Retry button — exactly once. Nothing persists: closing
@@ -1090,11 +1043,7 @@ async function openProfileDir(
 const ErrorCard: FC<{ onDismiss?: () => void }> = ({ onDismiss }) => {
   const surface = useErrorSurface()
 
-  return surface?.code === 'free_plan_limit' ? (
-    <FreePlanLimitCard surface={surface} />
-  ) : (
-    <TurnErrorCard onDismiss={onDismiss} surface={surface} />
-  )
+  return <TurnErrorCard onDismiss={onDismiss} surface={surface} />
 }
 
 // A failure a later reply in this chat already got past (lib/chat-messages/error-cards.ts):
@@ -1295,39 +1244,7 @@ const textButton = (className: string, onClick: () => void, label: ReactNode) =>
   </button>
 )
 
-// Out of credits runs the same recovery as the banner and toast: the failing provider's own
-// billing page (Nous → Settings → Billing). A plan limit is Nous billing. Without this chat's
-// billing descriptor Hermes doesn't know where a third-party provider bills, so no button.
-const sameProvider = (a?: string | null, b?: string | null) =>
-  Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase())
-
-const OpenBillingAction: FC<{ className: string; label: string; surface?: ErrorSurface }> = ({
-  className,
-  label,
-  surface
-}) => {
-  const runtimeId = useStore(useSessionView().$runtimeId)
-  const wall = useStore(useMemo(() => sessionBillingBlock(runtimeId), [runtimeId]))
-
-  // This chat's wall, and only for the provider this card failed on: a later wall from another
-  // provider in the same chat must not retarget an older card.
-  const block =
-    surface?.code !== 'usage_window' &&
-    wall &&
-    sameProvider(wall.block.provider, surface?.provider)
-      ? wall.block
-      : null
-
-  const nousBilling = surface?.code === 'usage_window' || (surface?.provider || 'nous').toLowerCase() === 'nous'
-
-  if (!block && !nousBilling) {
-    return null
-  }
-
-  return textButton(className, () => (block ? runBillingRecovery(block) : requestBillingSettings()), label)
-}
-
-/** The agent and machine a chat belongs to, as provider setup takes them. */
+// The agent and machine a chat belongs to, as provider setup takes them.
 function chatOwnerScope({
   namedProfile,
   ownerConnectionId: connectionId,
@@ -1373,13 +1290,9 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
       />
     ) : null
   },
-  use_credits: ({ className, surface }) => (
-    <UseCreditsAction className={className} suppressReload={surface?.toolsMayHaveRun === true} />
-  ),
-  upgrade_plan: ({ className, copy }) => textButton(className, requestBillingSettings, copy.errorUpgradePlan),
-  open_billing: ({ className, copy, surface }) => (
-    <OpenBillingAction className={className} label={copy.errorOpenBillingSettings} surface={surface} />
-  ),
+  use_credits: () => null,
+  upgrade_plan: () => null,
+  open_billing: () => null,
   retry: ({ className, copy }) => (
     <ActionBarPrimitive.Reload asChild>
       <button
@@ -1421,8 +1334,7 @@ const ERROR_ACTION_RENDERERS: Record<ErrorActionId, (ctx: ErrorActionContext) =>
           copy.errorSignInAgain(surface.providerLabel || surface.provider)
         )
       : null,
-  sign_in_free_tier: ({ className, copy, ...owner }) =>
-    textButton(className, () => signInFreeTier(owner), copy.errorSignInFreeTier),
+  sign_in_free_tier: () => null,
   connect_provider: ({ className, copy, inRouter, ...owner }) =>
     inRouter ? <ProviderSettingsAction className={className} label={copy.errorConnectProvider} owner={owner} /> : null,
   switch_provider: ({ className, copy, inRouter }) =>

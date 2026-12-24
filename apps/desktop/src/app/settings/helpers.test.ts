@@ -210,15 +210,11 @@ describe('settings helpers', () => {
       expect(enumOptionsFor('stt.local.model', 'base', {}, undefined, ['tinyasr', ...older])).toContain('tinyasr')
     })
 
-    it('keeps the managed Nous subscription selectable for TTS and STT', () => {
-      // The runtime routes ``nous`` through its OpenAI audio path, so it is a
-      // real selection even though it is not a native OpenAI provider name.
-      // Without it in the display list, switching away from Nous erased the
-      // option for good (the select could only show the current value).
-      expect(enumOptionsFor('tts.provider', 'edge', config)).toContain('nous')
-      expect(enumOptionsFor('stt.provider', 'local', config)).toContain('nous')
-      expect(enumOptionsFor('tts.provider', 'nous', config)).toContain('nous')
-      expect(enumOptionsFor('stt.provider', 'nous', config)).toContain('nous')
+    it('offers no managed Nous subscription for TTS and STT', () => {
+      // This build ships without the Nous programme: the runtime's ``nous`` alias is not offered,
+      // so a saved value cannot be re-selected from the dropdown.
+      expect(enumOptionsFor('tts.provider', 'edge', config)).not.toContain('nous')
+      expect(enumOptionsFor('stt.provider', 'local', config)).not.toContain('nous')
     })
 
     it('suggests the GPT-Live voices of the route the auth policy can use', () => {

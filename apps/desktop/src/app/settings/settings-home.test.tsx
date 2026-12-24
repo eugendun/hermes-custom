@@ -126,7 +126,6 @@ describe('the full-page Settings home (HADESK-440)', () => {
   })
 
   it.each([
-    ['Account & Plan', 'billing'],
     ['Usage', 'usage'],
     ['Chats & History', 'sessions'],
     ['Backup & Transfer', 'backup'],

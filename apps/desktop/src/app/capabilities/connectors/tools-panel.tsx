@@ -26,7 +26,8 @@ export interface HostedToolsPanelProps {
   disabledTools?: readonly string[]
   onDisconnect: () => void
   onRetryRules?: () => void
-  onSignIn: () => void
+  /** No Nous sign-in in this build: the panel simply renders without a sign-in action. */
+  onSignIn?: () => void
   policy: ConnectorPolicyView
   readOnly?: boolean
   rulesSignedOut?: boolean

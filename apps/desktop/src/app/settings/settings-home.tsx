@@ -27,7 +27,6 @@ import {
   Mic,
   Palette,
   Settings2,
-  Users,
   Zap
 } from '@/lib/icons'
 import type { IconComponent } from '@/lib/icons'
@@ -162,13 +161,6 @@ export function SettingsHome() {
       title: copy.sections.account.title,
       description: copy.sections.account.description,
       rows: [
-        {
-          id: 'billing',
-          label: labels.billing,
-          description: copy.rows.billing,
-          icon: Users,
-          onSelect: () => openTab('billing')
-        },
         {
           id: 'usage',
           label: labels.usage,
