@@ -215,14 +215,14 @@ Install-Commit rebasen.
 - Für den Remote-Zugriff vom Mac muss der Gateway erreichbar sein: `127.0.0.1` reicht nur lokal, für
   den Rechner im LAN/über das Internet braucht es Tailscale Serve oder Cloudflare Tunnel (HTTPS).
 
-## Tägliche Routine
+## Nächtliche Routine
 
-Ein Hermes-Cronjob aktualisiert den ganzen Stapel jeden Abend um 18:00 — Backend, Rebase, Build,
+Ein Hermes-Cronjob aktualisiert den ganzen Stapel jede Nacht um 03:00 — Backend, Rebase, Build,
 Installation — ohne Modell und ohne Tokens (`no_agent`, nur ein Shell-Skript).
 
 | | |
 |---|---|
-| Job | `hermes-custom nightly`, ID `5013873c1e04`, `0 18 * * *` Europe/Berlin |
+| Job | `hermes-custom nightly`, ID `5013873c1e04`, `0 3 * * *` Europe/Berlin |
 | Skript | `~/.hermes/scripts/custom-nightly.sh` (Wrapper) → `scripts/custom-nightly.sh` (Logik, im Fork) |
 | Bericht | Bot-Chat in der App + `~/.hermes/cron/output/5013873c1e04/` |
 | Log | `~/.hermes/logs/custom-nightly.log` |
@@ -257,9 +257,11 @@ hermes cron resume 5013873c1e04       # wieder scharf machen
 ./scripts/custom-nightly.sh --no-build # Backend + Rebase ohne Build
 ```
 
-Der Lauf beendet um 18:00 die laufende App und startet sie neu — mitten in der Arbeit ist das
-lästig. Wer das nicht will, pausiert den Job oder verschiebt den Zeitpunkt:
-`hermes cron edit 5013873c1e04 --schedule "0 3 * * *"`.
+Der Lauf beendet die laufende App und startet sie neu — nachts stört das nicht. Schläft der Mac um
+03:00, holt die Routine den Lauf beim Aufwachen nach (Standard `cron.catch_up_missed: true`, Fenster
+zwei Stunden): dann schließt sich die App kurz nach dem Aufklappen und kommt 20 s später neu hoch.
+Wer das nicht will, pausiert den Job oder verschiebt ihn:
+`hermes cron edit 5013873c1e04 --schedule "0 5 * * *"`.
 
 Die Lieferung geht in den Bot-Chat, damit du den Bericht in der App siehst; der Bot antwortet
 darauf. Soll der Lauf still sein: `hermes cron edit 5013873c1e04 --deliver local` (dann bleibt nur

@@ -161,19 +161,26 @@ if [ "$build" -eq 0 ]; then
 fi
 
 say "-> Build + Installation (build-custom-mac.sh)"
+app_was_running=0
+if pgrep -f 'Hermes Custom.app/Contents/MacOS' >/dev/null 2>&1; then app_was_running=1; fi
 printf '\n--- %s build\n' "$stamp" >>"$log"
 if ! (cd "$fork" && ./scripts/build-custom-mac.sh) >>"$log" 2>&1; then
   fail "Build fehlgeschlagen" "Der Rebase bleibt auf der Branch, die App läuft im alten Stand weiter. Log: $log"
 fi
 
 # --- 6. App zurückholen ------------------------------------------------------
-# Der Build beendet die laufende Instanz. Neustart verzögert und abgekoppelt, damit dieser Bericht
-# zuerst zugestellt wird — ein App-Start kann den Gateway ersetzen, in dem der Cron-Worker läuft.
-if pgrep -f 'Hermes Custom.app/Contents/MacOS' >/dev/null 2>&1; then
-  say "   App läuft bereits."
+# Nur, wenn sie vor dem Lauf offen war: nachts soll der Build keine App starten, die niemand
+# geöffnet hat. Der Neustart ist verzögert und abgekoppelt, damit dieser Bericht zuerst zugestellt
+# wird — ein App-Start kann den Gateway ersetzen, in dem der Cron-Worker läuft.
+if [ "$app_was_running" -eq 1 ]; then
+  if pgrep -f 'Hermes Custom.app/Contents/MacOS' >/dev/null 2>&1; then
+    say "   App läuft bereits."
+  else
+    nohup sh -c 'sleep 20; open -a "Hermes Custom"' >/dev/null 2>&1 &
+    say "   App wird in 20 s neu gestartet."
+  fi
 else
-  nohup sh -c 'sleep 20; open -a "Hermes Custom"' >/dev/null 2>&1 &
-  say "   App wird in 20 s neu gestartet."
+  say "   App war nicht geöffnet — bleibt geschlossen."
 fi
 
 say "== Fertig: Fork $(git -C "$fork" rev-parse --short HEAD) auf Backend $(printf '%.10s' "$target") =="
