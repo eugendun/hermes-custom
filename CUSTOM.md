@@ -215,6 +215,56 @@ Install-Commit rebasen.
 - Für den Remote-Zugriff vom Mac muss der Gateway erreichbar sein: `127.0.0.1` reicht nur lokal, für
   den Rechner im LAN/über das Internet braucht es Tailscale Serve oder Cloudflare Tunnel (HTTPS).
 
+## Tägliche Routine
+
+Ein Hermes-Cronjob aktualisiert den ganzen Stapel jeden Abend um 18:00 — Backend, Rebase, Build,
+Installation — ohne Modell und ohne Tokens (`no_agent`, nur ein Shell-Skript).
+
+| | |
+|---|---|
+| Job | `hermes-custom nightly`, ID `5013873c1e04`, `0 18 * * *` Europe/Berlin |
+| Skript | `~/.hermes/scripts/custom-nightly.sh` (Wrapper) → `scripts/custom-nightly.sh` (Logik, im Fork) |
+| Bericht | Bot-Chat in der App + `~/.hermes/cron/output/5013873c1e04/` |
+| Log | `~/.hermes/logs/custom-nightly.log` |
+
+### Ablauf und Guards
+
+1. **Vorbedingungen** — Arbeitsbaum muss sauber sein, Branch muss `custom/no-nous` sein. Sonst
+   Abbruch mit Meldung, ohne Änderung.
+2. **Backend** — `hermes update --yes --no-gateway-restart` (der Neustart würde den Cron-Worker
+   selbst abschießen; die App übernimmt ihn beim nächsten Start).
+3. **Rebase** — nur *vorwärts*: die Basis steht in `refs/custom-base`. Ist der Install-Commit neuer,
+   wird darauf rebased; ist er gleich, passiert nichts; ist er älter (Kanalwechsel nach unten), wird
+   gemeldet statt angewandt. Bei Konflikten: `git rebase --abort`, alter Stand bleibt installiert.
+4. **Typecheck** — rotes `tsc` verwirft den Rebase (`reset --hard` auf den Stand davor), damit keine
+   kaputte UI gebaut wird.
+5. **Build** — `scripts/build-custom-mac.sh`. Ohne Codeänderung wird nicht gebaut, sonst würde die
+   App jeden Abend grundlos neu starten.
+6. **App** — nach dem Build wird sie 20 s später neu gestartet (der Build beendet sie). Die
+   Verzögerung stellt sicher, dass der Bericht vorher rausgeht.
+
+Vor jedem Rebase wird ein Tag `backup/nightly-<stamp>` gesetzt; `refs/custom-base` ist die Wahrheit
+für die Paarung. Beides plus das Log sind der Rückweg, wenn ein Lauf schiefgeht.
+
+### Bedienung
+
+```sh
+hermes cron list                      # Status, nächster Lauf
+hermes cron run 5013873c1e04          # sofort ausführen (auch zum Testen)
+hermes cron pause  5013873c1e04       # aussetzen
+hermes cron resume 5013873c1e04       # wieder scharf machen
+./scripts/custom-nightly.sh --dry-run # gefahrlos prüfen: nur Bericht, keine Änderung
+./scripts/custom-nightly.sh --no-build # Backend + Rebase ohne Build
+```
+
+Der Lauf beendet um 18:00 die laufende App und startet sie neu — mitten in der Arbeit ist das
+lästig. Wer das nicht will, pausiert den Job oder verschiebt den Zeitpunkt:
+`hermes cron edit 5013873c1e04 --schedule "0 3 * * *"`.
+
+Die Lieferung geht in den Bot-Chat, damit du den Bericht in der App siehst; der Bot antwortet
+darauf. Soll der Lauf still sein: `hermes cron edit 5013873c1e04 --deliver local` (dann bleibt nur
+Log, Ausgabedatei und die macOS-Benachrichtigung des Skripts).
+
 ## Rollback
 
 ```sh
