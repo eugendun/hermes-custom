@@ -115,65 +115,27 @@ git apply --3way /tmp/hermes-custom.patch   # Konflikte wie oben lösen
 
 ## Windows
 
-Der Fork selbst ist plattformneutral; nur Build-Skript und Installationsziel unterscheiden sich.
-Kein MSIX: `dist:win` baut ein signatur- und vertrauenspflichtiges MSIX-Paket — für den
-Eigengebrauch läuft der Build einfach aus seinem entpackten Ordner.
+Auf dem Windows-Rechner läuft normalerweise **nur das Backend**. Der Fork ändert ausschließlich die
+Desktop-Oberfläche, das Backend ist Upstream-Code — ohne Desktop-App gibt es dort nichts zu rebasen
+und nichts zu bauen.
 
 | | |
 |---|---|
-| Fork-Checkout | `%USERPROFILE%\hermes-custom` — Worktree des Install-Baums `%USERPROFILE%\.hermes\hermes-agent` |
-| Installiert als | `%LOCALAPPDATA%\Programs\Hermes Custom\Hermes Custom.exe` + Startmenü- und Desktop-Verknüpfung |
-| UI-State | `%APPDATA%\HermesCustom` (eigener userData, eigener Single-Instance-Lock) |
-| Backend | gemeinsam mit dem Original: `%USERPROFILE%\.hermes` |
-| Build | `.\scripts\build-custom-win.ps1` — `-NoInstall` baut nur, `-NoShortcuts` legt keine Verknüpfungen an |
+| Backend | `%USERPROFILE%\.hermes` — offizielles Hermes, Kanal frei wählbar |
+| Oberflächen dort | `hermes` (CLI), `hermes --tui`, `hermes dashboard` im Browser |
+| Hintergrundbetrieb | `hermes gateway install` → Scheduled Task, Start beim Login optional, kein Admin |
+| Brain-Chip | nur mit UI-Client (Desktop-App oder Webapp) — siehe Desktop-Build unten |
 
-### Einrichten
-
-```powershell
-iex (irm https://hermesagent.com/install.ps1)        # offizielles Hermes: Backend, Node, pnpm, Python
-hermes update --set-channel canary ; hermes update   # derselbe Kanal wie auf dem Mac
-
-$repo = "$env:USERPROFILE\.hermes\hermes-agent"
-git -C $repo remote add fork https://github.com/eugendun/hermes-custom.git
-git -C $repo fetch fork
-git -C $repo worktree add "$env:USERPROFILE\hermes-custom" -b custom/no-nous fork/custom/no-nous
-```
-
-Der Worktree ist der Grund für diesen Aufbau: so steht der Fork automatisch auf dem Commit, auf dem
-das Backend des Rechners läuft. Läuft der Rechner auf `stable` statt `canary`, ist der Fork-Commit
-älter als das Backend — dann wie beim Mac auf den Install-Commit rebasen (siehe unten).
-
-### Bauen
+### Backend einrichten
 
 ```powershell
-cd "$env:USERPROFILE\hermes-custom"
-.\scripts\build-custom-win.ps1
+iex (irm https://hermesagent.com/install.ps1)        # Hermes: Backend, Node, pnpm, Python
+hermes update --set-channel canary ; hermes update   # optional: derselbe Kanal wie auf dem Mac
+hermes gateway install                               # läuft beim Login, Routines und Messenger inklusive
 ```
 
-Was das Skript macht: `pnpm install --frozen-lockfile`, `pnpm --dir apps\desktop run pack`
-(Ergebnis `apps\desktop\release\win-unpacked`), beendet eine laufende Instanz über ihren Pfad,
-spiegelt den Ordner mit `robocopy /MIR` nach `%LOCALAPPDATA%\Programs\Hermes Custom` und legt
-Startmenü- und Desktop-Verknüpfung an. `pnpm` nimmt es von PATH oder aus
-`%USERPROFILE%\.hermes\tools`, `HERMES_PYTHON` aus `...\tools\python-*`.
-
-Scheitert der Build an nativen Modulen (better-sqlite3 & Co.), fehlen die nativen Build-Abhängigkeiten
-— das Repo bringt dafür `scripts\windows-build-deps.ps1` mit.
-
-### Update
-
-Identisch zum Mac: Backend zuerst, dann Fork auf den neuen Install-Commit, dann bauen.
-
-```powershell
-hermes update --yes --no-gateway-restart
-git -C "$env:USERPROFILE\.hermes\hermes-agent" rev-parse HEAD   # Ziel-Commit
-cd "$env:USERPROFILE\hermes-custom"
-git tag -f backup/pre-rebase HEAD
-git rebase <sha-aus-dem-schritt-davor>
-.\scripts\build-custom-win.ps1
-hermes gateway restart        # oder App beenden und neu öffnen
-```
-
-`hermes update` baut die offizielle App im Install-Baum neu und lässt den Fork-Worktree unberührt.
+Ein Kanalwechsel ist hier folgenlos für den Mac: die Paarung Fork-Commit ↔ Backend-Commit gilt nur
+auf Rechnern, auf denen die Fork-UI läuft.
 
 ### hermes-brain
 
@@ -184,24 +146,74 @@ git clone https://github.com/eugendun/hermes-brain.git "$env:USERPROFILE\hermes-
 hermes plugins enable hermes-brain
 hermes tools enable memory
 hermes config set memory.provider hermes-brain
-
-mkdir "$env:USERPROFILE\.hermes\desktop-plugins\hermes-brain"
-copy "$env:USERPROFILE\.hermes\plugins\hermes-brain\desktop-ui\plugin.js" `
-     "$env:USERPROFILE\.hermes\desktop-plugins\hermes-brain\plugin.js"
 ```
+
+Damit sind `brain_sync`, `brain_context`, `brain_write`, `brain_capture`, `brain_recall`,
+`brain_remember`, der `/brain`-Slash-Command und der Memory-Provider aktiv; der Session-Open-Hook
+zieht beim Start. Nur der Status-Chip braucht einen UI-Client, die `desktop-plugins`-Kopie entfällt im
+CLI-Betrieb.
 
 `%USERPROFILE%\hermes-brain` ist der Default-Pfad des Plugins, `HERMES_BRAIN` ist nicht nötig. Vor
 dem ersten Sync Git-Zugang einrichten (`gh auth login` oder Git Credential Manager), sonst scheitert
-nur der Push-Teil. Chip und Dashboard-Tab kommen aus derselben Plugin-Quelle wie auf dem Mac.
+nur der Push-Teil.
+
+### Mac-App gegen den Windows-Backend (optional)
+
+Statt dort eine App zu installieren, kann die Fork-UI vom Mac den Windows-Agenten fahren:
+Settings → Machines → **Add connection** → **Remote machine**, URL (LAN, Tailscale Serve oder
+Cloudflare Tunnel; Standard-Port `9120`) und den Session-Token aus `hermes dashboard`. Danach hast du
+die ent-Nous-te Oberfläche mit den Windows-Tools und -Pfaden — für Builds dort meist der bessere
+Weg als eine zweite App-Installation.
+
+### Desktop-Build auf Windows (optional)
+
+Nur nötig, wenn die Fork-UI direkt auf dem Rechner laufen soll. Kein MSIX: `dist:win` baut ein
+signatur- und vertrauenspflichtiges Paket — für den Eigengebrauch läuft der Build aus seinem
+entpackten Ordner.
+
+| | |
+|---|---|
+| Fork-Checkout | `%USERPROFILE%\hermes-custom` — Worktree des Install-Baums `%USERPROFILE%\.hermes\hermes-agent` |
+| Installiert als | `%LOCALAPPDATA%\Programs\Hermes Custom\Hermes Custom.exe` + Startmenü- und Desktop-Verknüpfung |
+| UI-State | `%APPDATA%\HermesCustom` (eigener userData, eigener Single-Instance-Lock) |
+| Backend | gemeinsam mit dem Original: `%USERPROFILE%\.hermes` |
+| Build | `.\scripts\build-custom-win.ps1` — `-NoInstall` baut nur, `-NoShortcuts` legt keine Verknüpfungen an |
+
+```powershell
+$repo = "$env:USERPROFILE\.hermes\hermes-agent"
+git -C $repo remote add fork https://github.com/eugendun/hermes-custom.git
+git -C $repo fetch fork
+git -C $repo worktree add "$env:USERPROFILE\hermes-custom" -b custom/no-nous fork/custom/no-nous
+
+cd "$env:USERPROFILE\hermes-custom"
+.\scripts\build-custom-win.ps1
+```
+
+Der Worktree hält den Fork automatisch auf dem Commit des lokalen Backends. Was das Skript macht:
+`pnpm install --frozen-lockfile`, `pnpm --dir apps\desktop run pack` (Ergebnis
+`apps\desktop\release\win-unpacked`), beendet eine laufende Instanz über ihren Pfad, spiegelt den
+Ordner mit `robocopy /MIR` nach `%LOCALAPPDATA%\Programs\Hermes Custom` und legt Startmenü- und
+Desktop-Verknüpfung an. `pnpm` nimmt es von PATH oder aus `%USERPROFILE%\.hermes\tools`,
+`HERMES_PYTHON` aus `...\tools\python-*`.
+
+Scheitert der Build an nativen Modulen (better-sqlite3 & Co.), fehlen die nativen
+Build-Abhängigkeiten — das Repo bringt dafür `scripts\windows-build-deps.ps1` mit.
+
+Update in dieser Variante wie beim Mac: `hermes update --yes --no-gateway-restart`, `git rebase` auf
+den neuen Install-Commit, `.\scripts\build-custom-win.ps1`, `hermes gateway restart`. Läuft der
+Rechner auf `stable` statt `canary`, ist der Fork-Commit älter als das Backend — dann genau so auf den
+Install-Commit rebasen.
 
 ### Fallstricke
 
 - `config.yaml` nicht mit Notepad speichern: UTF-8-BOM führt zu HTTP 400 „No models provided".
 - CRLF-Warnungen von Git ignorieren — `.gitattributes` normalisiert die Zeilenenden.
-- Offizielle App und dieser Build haben getrennte userData und laufen parallel; nur *innerhalb*
-  eines userData gilt der Single-Instance-Lock.
 - Beide Rechner syncen dasselbe Brain-Repo: `brain_sync` pullt `--ff-only`, also nicht gleichzeitig
   auf beiden schreiben, ohne vorher zu syncen.
+- Nur im Desktop-Build relevant: die offizielle App und dieser Build haben getrennte userData
+  (`Hermes` vs. `HermesCustom`) und laufen parallel; der Single-Instance-Lock gilt je userData.
+- Für den Remote-Zugriff vom Mac muss der Gateway erreichbar sein: `127.0.0.1` reicht nur lokal, für
+  den Rechner im LAN/über das Internet braucht es Tailscale Serve oder Cloudflare Tunnel (HTTPS).
 
 ## Rollback
 
