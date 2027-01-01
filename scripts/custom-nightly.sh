@@ -67,12 +67,27 @@ else
   fail "hermes-CLI nicht gefunden" "Weder im PATH noch unter $HOME/.hermes/hermes-agent/.hermes/bin/hermes"
 fi
 
+# Diese Datei liegt im Fork, und waehrend eines Rebase ist sie im Arbeitsbaum nicht da (der Zielcommit kennt sie
+# nicht). Der Cron-Wrapper darf deshalb nicht auf den Fork-Pfad zeigen: er startet diese Kopie.
+self_copy="$HOME/.hermes/scripts/custom-nightly.sh"
+if [ -f "$fork/scripts/custom-nightly.sh" ] && [ "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" != "$self_copy" ]; then
+  cp "$fork/scripts/custom-nightly.sh" "$self_copy" 2>/dev/null || true
+fi
+
 say "== hermes-custom nightly · $stamp =="
+echo "== hermes-custom nightly · $stamp ==" >>"$log" 2>/dev/null || true
 if [ "$dry" -eq 1 ]; then say "   (Probelauf: nichts wird geändert)"; fi
 
 # --- 1. Vorbedingungen -------------------------------------------------------
 if [ ! -e "$install/.git" ]; then
   fail "Install-Baum fehlt" "$install ist kein Git-Checkout."
+fi
+
+# Ein abgebrochener Lauf kann einen Rebase mitten im Konflikt hinterlassen (detached HEAD, gemischter Baum).
+# Den vor dem Pruefen raeumen, statt daran zu scheitern - der alte Stand bleibt installiert.
+if [ -d "$fork/.git/rebase-merge" ] || [ -d "$fork/.git/rebase-apply" ]; then
+  say "-> Raeume abgebrochenen Rebase in $fork auf"
+  git -C "$fork" rebase --abort >/dev/null 2>&1 || git -C "$fork" rebase --quit >/dev/null 2>&1 || true
 fi
 
 dirty=$(git -C "$fork" status --porcelain)
@@ -148,7 +163,8 @@ fi
 
 # --- 4. Typen prüfen ---------------------------------------------------------
 say "-> Typecheck (tsc --build)"
-if ! (cd "$fork/apps/desktop" && npx tsc --build tsconfig.json --pretty false) >>"$log" 2>&1; then
+# Der Desktop-Monorepo braucht mehr als die 4 GB V8-Default; ohne das stirbt tsc mit "heap out of memory".
+if ! (cd "$fork/apps/desktop" && NODE_OPTIONS=--max-old-space-size=8192 npx tsc --build tsconfig.json --pretty false) >>"$log" 2>&1; then
   git -C "$fork" reset --hard "$before_fork" >/dev/null
   git -C "$fork" update-ref refs/custom-base "$base"
   fail "Typecheck nach dem Rebase rot" "Rebase verworfen, alter Stand bleibt installiert. Log: $log"

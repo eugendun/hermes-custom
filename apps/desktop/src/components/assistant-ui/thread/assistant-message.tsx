@@ -14,7 +14,6 @@ import { useStore } from '@nanostores/react'
 import { type FC, type ReactNode, use, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useInRouterContext, useNavigate } from 'react-router'
 
-import { getApiRequestProfile } from '@/api/client'
 import {
   type ComposerTarget,
   requestComposerInsert,
@@ -24,7 +23,6 @@ import {
 import { useComposerScope } from '@/app/chat/composer/scope'
 import { useSessionView } from '@/app/chat/session-view'
 import { SETTINGS_ROUTE } from '@/app/routes'
-import { settingsOwnerElsewhere } from '@/app/settings/profile-scope'
 import { providerSettingsRoute } from '@/app/settings/provider-settings-route'
 import { dispatchedTo } from '@/components/assistant-ui/thread/agent-delivery'
 import { useBranchTip } from '@/components/assistant-ui/thread/branch-tip'
@@ -1260,21 +1258,6 @@ function chatOwnerScope({
 
   // With no machine known, `undefined` means "the agent this window is on", which may not be the default one.
   return profile ?? (namedProfile ? key : undefined)
-}
-
-/** The free sign-in dialog runs for the window's agent; any other chat's signs in through provider setup. */
-function signInFreeTier(owner: Parameters<typeof chatOwnerScope>[0]) {
-  const { namedProfile, ownerConnectionId } = owner
-
-  const elsewhere =
-    (ownerConnectionId && settingsOwnerElsewhere({ connectionId: ownerConnectionId, profile: namedProfile ?? '' })) ||
-    (namedProfile && normalizeProfileKey(namedProfile) !== normalizeProfileKey(getApiRequestProfile()))
-
-  if (elsewhere) {
-    startManualProviderOAuth('nous', chatOwnerScope(owner))
-  } else {
-    openFreeTierSignIn()
-  }
 }
 
 // One renderer per action (Error System Overhaul action table → the app's existing handlers).

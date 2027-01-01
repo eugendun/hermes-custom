@@ -868,17 +868,6 @@ describe('used-up free allowance', () => {
     expect($settingsScopeProfile.get()).toBe('work')
   })
 
-  it('signs in on the machine of the chat when the window is on another one', async () => {
-    const owner = { connectionId: 'studio', profile: 'work' }
-    render(
-      <ComposerScopeProvider value={{ ...MAIN_COMPOSER_SCOPE, ...owner }}>
-        <Harness assistant={failedMessage({ code: 'free_tier_rate_limited', layer: 'provider', retryable: true })} />
-      </ComposerScopeProvider>
-    )
-
-    ;(await screen.findByRole('button', { name: en.assistant.thread.errorSignInFreeTier })).click()
-    expect(startManualProviderOAuth).toHaveBeenCalledWith('nous', owner)
-  })
 })
 
 describe('switch provider on a live session (#95066)', () => {
