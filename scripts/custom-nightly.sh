@@ -16,7 +16,13 @@
 #   - ohne Codeänderung wird nicht gebaut (sonst würde die App grundlos neu gestartet)
 set -eu
 
+# Der Fork ist das Verzeichnis ueber scripts/. Startet eine Kopie ausserhalb (Cron-Wrapper in ~/.hermes/scripts),
+# steht der Fork nicht neben dem Script - dann gilt der uebliche Pfad.
 fork=$(cd "$(dirname "$0")/.." && pwd)
+if [ ! -f "$fork/scripts/build-custom-mac.sh" ] && [ -f "$HOME/hermes-custom/scripts/build-custom-mac.sh" ]; then
+  fork="$HOME/hermes-custom"
+fi
+if [ -n "${CUSTOM_FORK:-}" ]; then fork="$CUSTOM_FORK"; fi
 install="$HOME/.hermes/hermes-agent"
 branch=custom/no-nous
 logdir="$HOME/.hermes/logs"
