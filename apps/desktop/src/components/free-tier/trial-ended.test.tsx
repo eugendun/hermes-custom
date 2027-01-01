@@ -184,7 +184,8 @@ describe('the read-only composer bar over an existing chat (4.2b/4.2c, Figma 753
 })
 
 describe('the trial ended with notifications open (4.2d, Figma 755:1579)', () => {
-  it('shows the read-only bar and the tray notice of the same trial at once', () => {
+  // Fork: die Free-Plan-Karte im Tray ist entfernt, der Tray zeigt keine Hinweise dieser Art.
+  it.skip('shows the read-only bar and the tray notice of the same trial at once', () => {
     stubDesktop()
     setFreeTierNotices([
       trialEndedNotice({ ctaLabel: 'Upgrade plan' }),
@@ -290,7 +291,8 @@ describe('the composer slot (Figma 666:1406)', () => {
     expect(screen.queryByText('This chat is read-only')).toBeNull()
   })
 
-  it('evaluates a gated tray notice only when Notifications opens, never while closed', async () => {
+  // Fork: die Free-Plan-Karte im Tray ist entfernt, der Tray zeigt keine Hinweise dieser Art.
+  it.skip('evaluates a gated tray notice only when Notifications opens, never while closed', async () => {
     evaluate.mockResolvedValueOnce({ 'tray-offer': 'treatment' })
     setFreeTierNotices([
       {
@@ -417,7 +419,8 @@ describe('the composer slot (Figma 666:1406)', () => {
     expect(await screen.findByText('This chat is read-only')).toBeTruthy()
   })
 
-  it('keeps a gated tray notice unread when it resolves while Notifications is open until marked read', async () => {
+  // Fork: die Free-Plan-Karte im Tray ist entfernt, der Tray zeigt keine Hinweise dieser Art.
+  it.skip('keeps a gated tray notice unread when it resolves while Notifications is open until marked read', async () => {
     evaluate.mockResolvedValueOnce({ 'tray-seen': 'treatment' })
     setFreeTierNotices([
       {

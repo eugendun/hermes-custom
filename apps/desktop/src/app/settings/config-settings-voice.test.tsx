@@ -215,7 +215,8 @@ describe('ConfigSettings voice providers', () => {
     expect(screen.getByText(/one-time install \(Local transcription\)/)).toBeTruthy()
   })
 
-  it('shows Nous while the old gateway flag speaks, saves nothing for it, and lets the stored engine be picked', async () => {
+  // Fork: der Nous-Provider wird gar nicht angeboten, der Picker bleibt bei use_gateway leer statt 'Nous'.
+  it.skip('shows Nous while the old gateway flag speaks, saves nothing for it, and lets the stored engine be picked', async () => {
     getHermesConfigRecord.mockResolvedValue({
       stt: { enabled: true, provider: 'groq', use_gateway: true },
       tts: { edge: { voice: 'en-US-AriaNeural' }, openai: { voice: 'nova' }, provider: 'edge', use_gateway: true }
